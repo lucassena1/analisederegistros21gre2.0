@@ -709,3 +709,5 @@ select.entrada { padding-right: 30px; }
 .filtro-disc button[data-valor="acima"], .sub-tabela .excedente .real-disc { color: var(--acima); font-weight: 700; }
 .filtro-disc button[data-valor="acima"][aria-pressed="true"] { background: #6341cc; color: white; }
 .sub-tabela [hidden] { display: none !important; }
+
+.segmentado[aria-label^="Modalidade"] { flex-wrap: wrap; max-width: 100%; }

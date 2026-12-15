@@ -43,13 +43,19 @@ export const MODALIDADES = [
   { id: 'todos', rotulo: 'Todas' },
   { id: 'regular', rotulo: 'Regular' },
   { id: 'eja', rotulo: 'EJA' },
+  { id: 'regular-eja', rotulo: 'Regular + EJA' },
   { id: 'alfabetiza', rotulo: 'Alfabetiza' }
 ];
-export const rotuloModalidade = id => ({ todos: 'Todas as modalidades', regular: 'Ensino regular', eja: 'EJA', alfabetiza: 'Alfabetiza' }[id] || id);
-export const rotuloModCurto = id => ({ regular: 'Regular', eja: 'EJA', alfabetiza: 'Alfabetiza' }[id] || id);
+export const rotuloModalidade = id => ({ todos: 'Todas as modalidades', regular: 'Ensino regular', eja: 'EJA', 'regular-eja': 'Regular + EJA', alfabetiza: 'Alfabetiza' }[id] || id);
+export const rotuloModCurto = id => ({ regular: 'Regular', eja: 'EJA', 'regular-eja': 'Regular + EJA', alfabetiza: 'Alfabetiza' }[id] || id);
+
+export function incluiModalidade(mod, turmaMod) {
+  if (mod === 'regular-eja') return turmaMod === 'regular' || turmaMod === 'eja';
+  return mod === 'todos' || turmaMod === mod;
+}
 
 export function turmasDaModalidade(unidade, mod) {
-  return mod === 'todos' ? unidade.turmas : unidade.turmas.filter(t => t.mod === mod);
+  return mod === 'todos' ? unidade.turmas : unidade.turmas.filter(t => incluiModalidade(mod, t.mod));
 }
 
 /**

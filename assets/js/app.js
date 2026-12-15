@@ -4,7 +4,7 @@
 import { armazenamento, fmtDataHora, fmtPct, toast, debounce, limitar, esc } from './util.js';
 import { carregarDados } from './dados.js';
 import { iniciarDicas, esconderDica, iconeFaixa } from './graficos.js';
-import { FAIXAS, INFO_FAIXA, limitesFaixas } from './regras.js';
+import { FAIXAS, INFO_FAIXA, limitesFaixas, MODALIDADES } from './regras.js';
 import { EQUIPE } from './config.js';
 import * as painel from './vista-painel.js';
 import * as escolas from './vista-escolas.js';
@@ -38,6 +38,7 @@ const ctx = {
   irPara,
   definirModalidade(mod) {
     estado.modalidade = mod;
+    if (estado.relatorio) estado.relatorio.modalidade = mod;
     gravarEndereco(false);
     renderizar();
   }
@@ -53,7 +54,7 @@ function lerEndereco() {
   const esc = p.get('escola');
   if (esc) estado.escola = esc;
   const mod = p.get('mod');
-  estado.modalidade = ['regular', 'eja', 'alfabetiza'].includes(mod) ? mod : 'todos';
+  estado.modalidade = MODALIDADES.some(m => m.id === mod) ? mod : 'todos';
 }
 
 function gravarEndereco(push) {

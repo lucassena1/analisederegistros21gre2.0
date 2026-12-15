@@ -129,3 +129,7 @@ O site publicado continua aberto a quem tiver o endereço, e o `dados.json` cont
 ### Filtro de disciplinas
 
 Ao abrir uma turma, selecione **Acima de 100%** para ver as disciplinas cujo percentual real ultrapassa 100%. O destaque roxo é local e não altera os indicadores. **Todas** restaura a lista.
+
+### Regular + EJA
+
+Esta opção reúne as turmas de ensino regular e EJA e exclui Alfabetiza. O percentual usa a soma das aulas consideradas dividida pela soma da CH prevista das duas modalidades. Cada turma mantém sua própria meta. A opção Todas continua incluindo Alfabetiza.

@@ -2,7 +2,7 @@
 
 import { esc, fmtNum, fmtPct, fmtPontos, mesLongo, debounce, titulo, dica } from './util.js';
 import { filtrarEscolas, resumoUnidade, pctSerie, ORDENS, posicoes } from './dados.js';
-import { FAIXAS, INFO_FAIXA, INFO_FAIXA_PROF, INFO_EVASAO, CATEGORIAS_EVASAO, faixa, metaDe, rotuloModCurto, rotuloModalidade, faltamParaMeta } from './regras.js';
+import { FAIXAS, INFO_FAIXA, INFO_FAIXA_PROF, INFO_EVASAO, CATEGORIAS_EVASAO, faixa, metaDe, rotuloModCurto, rotuloModalidade, faltamParaMeta, incluiModalidade } from './regras.js';
 import { iconeFaixa, seloFaixa, svgFaisca, desenharLinhas, aoRedimensionar, htmlSegmentos } from './graficos.js';
 import { seletorModalidade } from './vista-painel.js';
 import { gerarRelatorio } from './relatorios.js';
@@ -267,7 +267,7 @@ function htmlTurmas(r, metas) {
     return `<th class="${c.num ? 'num col-sec' : ''}" ${ativo ? `aria-sort="${ord.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-acao="ordenar-turmas" data-col="${c.id}">${c.rotulo}</button></th>`;
   }).join('') + '<th class="col-faisca" title="Carga horária registrada sobre a esperada, mês a mês (SEDUC)">Mês a mês</th>';
 
-  const excl = r.u.excluidas.filter(t => estado.modalidade === 'todos' || t.mod === estado.modalidade);
+  const excl = r.u.excluidas.filter(t => incluiModalidade(estado.modalidade, t.mod));
   const nConc = excl.filter(t => t.motivo === 'concluida').length, nSem = excl.filter(t => t.motivo === 'sem-registro').length;
   const notaExcl = excl.length ? `<details class="nota" style="margin-top:12px"><summary>${excl.length} turma(s) não entram no cálculo</summary>
       <p style="margin-top:6px">${nConc ? `${nConc} turma(s) de EJA ou Alfabetiza já concluídas (99,5% ou mais). ` : ''}${nSem ? `${nSem} turma(s) sem nenhuma aula confirmada ou aguardando.` : ''}</p>

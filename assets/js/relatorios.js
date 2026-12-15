@@ -4,7 +4,7 @@ import { PDF } from './pdf.js';
 import { PastaExcel } from './xlsx.js';
 import { fmtNum, fmtPct, fmtPontos, fmtDataHora, fmtData, mesCurto, mesLongo, titulo, nomeArquivo, baixar, armazenamento, toast, somar, norm, agrupar } from './util.js';
 import { resumoUnidade, resumoGre, pctSerie, rankingMensalGres } from './dados.js';
-import { FAIXAS, INFO_FAIXA, INFO_FAIXA_PROF, CATEGORIAS_EVASAO, INFO_EVASAO, faixa, metaDe, rotuloModalidade, rotuloModCurto, faltamParaMeta } from './regras.js';
+import { FAIXAS, INFO_FAIXA, INFO_FAIXA_PROF, CATEGORIAS_EVASAO, INFO_EVASAO, faixa, metaDe, rotuloModalidade, rotuloModCurto, faltamParaMeta, incluiModalidade } from './regras.js';
 import { EQUIPE, NOME_GERENTE } from './config.js';
 
 /* ------------------------------------------------------------------ catálogo */
@@ -782,7 +782,7 @@ const PDFS = {
       if (r.evasao.length) tabelaAlunos(pdf, [...r.evasao].sort(ordemEvasao));
       else pdf.paragrafo('Nenhum aluno desta unidade nos relatórios de evasão enviados.', { tamanho: 8.6, cor: COR.tinta3 });
     }
-    const excl = u.excluidas.filter(t => o.modalidade === 'todos' || t.mod === o.modalidade);
+    const excl = u.excluidas.filter(t => incluiModalidade(o.modalidade, t.mod));
     if (excl.length) {
       secao(pdf, 'Turmas fora do cálculo');
       pdf.paragrafo(excl.map(t => `${t.nome} (${t.motivo === 'concluida' ? 'concluída' : 'sem registros'})`).join('; ') + '.', { tamanho: 8, cor: COR.tinta2 });
@@ -881,10 +881,10 @@ const PDFS = {
     const pctMod = (u, m) => { const x = resumoUnidade(db, u, m, o.metas); return x.temModalidade ? fmtPct(x.pct) : '–'; };
     pdf.tabela({
       colunas: [{ titulo: 'Pos.', largura: 10, alinhar: 'centro' }, { titulo: 'Unidade' }, { titulo: 'Percentual', largura: 34 }, { titulo: 'Situação', largura: 25 },
-        { titulo: 'Regular', largura: 16, alinhar: 'direita' }, { titulo: 'EJA', largura: 16, alinhar: 'direita' }, { titulo: 'Alfabetiza', largura: 17, alinhar: 'direita' },
+        { titulo: 'Regular', largura: 16, alinhar: 'direita' }, { titulo: 'EJA', largura: 16, alinhar: 'direita' }, ...(o.modalidade === 'regular-eja' ? [] : [{ titulo: 'Alfabetiza', largura: 17, alinhar: 'direita' }]),
         { titulo: 'Aguard. (h)', largura: 17, alinhar: 'direita' }, { titulo: 'Disc. em risco', largura: 17, alinhar: 'direita' },
         ...(complementares ? [{ titulo: 'Docentes em risco', largura: 18, alinhar: 'direita' }, { titulo: 'Alunos em risco', largura: 17, alinhar: 'direita' }] : [])],
-      linhas: ord.map((r, i) => [String(i + 1), r.u.exibicao, fmtPct(r.pct), INFO_FAIXA[r.faixa].rotulo, pctMod(r.u, 'regular'), pctMod(r.u, 'eja'), pctMod(r.u, 'alfabetiza'),
+      linhas: ord.map((r, i) => [String(i + 1), r.u.exibicao, fmtPct(r.pct), INFO_FAIXA[r.faixa].rotulo, pctMod(r.u, 'regular'), pctMod(r.u, 'eja'), ...(o.modalidade === 'regular-eja' ? [] : [pctMod(r.u, 'alfabetiza')]),
         r.agu ? fmtNum(r.agu) : '–', String(r.discRisco), ...(complementares ? [String(r.contaProf.risco), String(r.evasao.length)] : [])]),
       tamanho: 7.6,
       celula: (i, j, c) => j === 2 ? celulaPct(pdf, c, ord[i].pct, ord[i].meta, ord[i].faixa) : j === 3 ? celulaSituacao(pdf, c, ord[i].faixa, INFO_FAIXA[ord[i].faixa].rotulo) : false
@@ -1044,9 +1044,12 @@ const COLS_RESUMO = [{ titulo: 'Unidade', largura: 46 }, { titulo: 'INEP', largu
   { titulo: 'Regular', tipo: 'pct', largura: 10 }, { titulo: 'EJA', tipo: 'pct', largura: 10 }, { titulo: 'Alfabetiza', tipo: 'pct', largura: 11 },
   { titulo: 'Docentes', tipo: 'inteiro', largura: 10 }, { titulo: 'Docentes em risco', tipo: 'inteiro', largura: 11 }, { titulo: 'Alunos em risco', tipo: 'inteiro', largura: 11 }];
 
+const omitirAlfabetiza = o => o.modalidade === 'regular-eja' && o.tipo !== 'base';
+const colunasResumo = o => omitirAlfabetiza(o) ? COLS_RESUMO.filter(c => c.titulo !== 'Alfabetiza') : COLS_RESUMO;
+
 function linhaResumo(db, r, o) {
   const pm = m => { const x = resumoUnidade(db, r.u, m, o.metas); return x.temModalidade ? x.pct : null; };
-  return [r.u.exibicao, r.u.inep, r.total ? r.conf / r.total * 100 : 0, r.pct, INFO_FAIXA[r.faixa].rotulo, r.total, r.conf, r.agu, r.turmas.length, r.discRisco, r.discAtencao, pm('regular'), pm('eja'), pm('alfabetiza'),
+  return [r.u.exibicao, r.u.inep, r.total ? r.conf / r.total * 100 : 0, r.pct, INFO_FAIXA[r.faixa].rotulo, r.total, r.conf, r.agu, r.turmas.length, r.discRisco, r.discAtencao, pm('regular'), pm('eja'), ...(omitirAlfabetiza(o) ? [] : [pm('alfabetiza')]),
     r.professores.length, r.contaProf.risco, r.evasao.length];
 }
 
@@ -1098,7 +1101,7 @@ const XLSX = {
     const g = resumoGre(db, o.modalidade, o.metas);
     const p = new PastaExcel({ titulo: `Ranking das escolas — ${db.gre}`, autor: o.responsavel });
     const ord = [...g.resumos].sort((a, b) => b.pct - a.pct);
-    p.adicionarAba('Ranking', { ...cabecalhoXlsx(db, o, 'Ranking das escolas', db.gre), colunas: [{ titulo: 'Posição', tipo: 'inteiro', largura: 9 }, ...COLS_RESUMO], linhas: ord.map((r, i) => [i + 1, ...linhaResumo(db, r, o)]), situacao: i => ord[i].faixa });
+    p.adicionarAba('Ranking', { ...cabecalhoXlsx(db, o, 'Ranking das escolas', db.gre), colunas: [{ titulo: 'Posição', tipo: 'inteiro', largura: 9 }, ...colunasResumo(o)], linhas: ord.map((r, i) => [i + 1, ...linhaResumo(db, r, o)]), situacao: i => ord[i].faixa });
     return { bytes: await p.gerar(), partesNome: ['Ranking das escolas', db.gre] };
   },
   async gres(db, o) {
@@ -1147,7 +1150,7 @@ const XLSX = {
     const g = resumoGre(db, o.modalidade, o.metas);
     const p = new PastaExcel({ titulo: `Panorama — ${db.gre}`, autor: o.responsavel });
     const ord = [...g.resumos].sort((a, b) => b.pct - a.pct);
-    p.adicionarAba('Ranking', { ...cabecalhoXlsx(db, o, 'Ranking das escolas', db.gre), colunas: [{ titulo: 'Posição', tipo: 'inteiro', largura: 9 }, ...COLS_RESUMO], linhas: ord.map((r, i) => [i + 1, ...linhaResumo(db, r, o)]), situacao: i => ord[i].faixa });
+    p.adicionarAba('Ranking', { ...cabecalhoXlsx(db, o, 'Ranking das escolas', db.gre), colunas: [{ titulo: 'Posição', tipo: 'inteiro', largura: 9 }, ...colunasResumo(o)], linhas: ord.map((r, i) => [i + 1, ...linhaResumo(db, r, o)]), situacao: i => ord[i].faixa });
     const piores = g.resumos.flatMap(r => turmasComFaixa(r, o.metas).map(t => ({ t, r }))).filter(x => x.t.pct < x.t.meta).sort((a, b) => (a.t.pct - a.t.meta) - (b.t.pct - b.t.meta));
     p.adicionarAba('Turmas abaixo da meta', { colunas: COLS_TURMAS, linhas: piores.map(({ t, r }) => [r.u.exibicao, t.nome, t.etapa || '', rotuloModCurto(t.mod), t.total, t.conf, t.agu, t.pctReal, t.pct, t.meta, INFO_FAIXA[t.faixa].rotulo]), situacao: i => piores[i].t.faixa });
     abaGres(p, db);
@@ -1158,7 +1161,7 @@ const XLSX = {
     if (!u) throw new Error('escola não encontrada');
     const r = resumoUnidade(db, u, o.modalidade, o.metas);
     const p = new PastaExcel({ titulo: `Relatório da escola — ${u.exibicao}`, autor: o.responsavel });
-    p.adicionarAba('Resumo', { ...cabecalhoXlsx(db, o, 'Relatório da escola', u.exibicao), colunas: COLS_RESUMO, linhas: [linhaResumo(db, r, o)], situacao: () => r.faixa });
+    p.adicionarAba('Resumo', { ...cabecalhoXlsx(db, o, 'Relatório da escola', u.exibicao), colunas: colunasResumo(o), linhas: [linhaResumo(db, r, o)], situacao: () => r.faixa });
     abasEscolaDetalhe(p, db, [r], o);
     abaDocentes(p, db, r.professores);
     abaAlunos(p, r.evasao);
