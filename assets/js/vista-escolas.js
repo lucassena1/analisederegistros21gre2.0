@@ -207,9 +207,9 @@ const COLS_TURMA = [
   { id: 'nome', rotulo: 'Turma' },
   { id: 'total', rotulo: 'CH prevista', num: true },
   { id: 'conf', rotulo: 'Confirmadas', num: true },
-  { id: 'validas', rotulo: 'Confirm. válidas (máx. 100%)', num: true },
   { id: 'agu', rotulo: 'Aguardando', num: true },
-  { id: 'pct', rotulo: 'Situação' }
+  { id: 'pctReal', rotulo: '% real', num: true },
+  { id: 'pct', rotulo: '% considerado' }
 ];
 
 function htmlTurmas(r, metas) {
@@ -237,20 +237,21 @@ function htmlTurmas(r, metas) {
       <td><div style="display:flex;gap:6px;align-items:flex-start"><span class="seta" aria-hidden="true">▸</span><div>
         <div class="turma-nome">${esc(t.nome)}</div>
         <div class="turma-sub">${t.etapa ? esc(t.etapa) + ' ' : ''}<span class="etiqueta">${rotuloModCurto(t.mod)}</span> ${t.disc.length} disciplinas</div></div></div></td>
-      <td class="num col-sec">${fmtNum(t.total)}</td><td class="num col-sec">${fmtNum(t.conf)}</td><td class="num col-sec">${fmtNum(t.validas)}</td><td class="num col-sec">${t.agu ? fmtNum(t.agu) : '–'}</td>
+      <td class="num col-sec">${fmtNum(t.total)}</td><td class="num col-sec">${fmtNum(t.conf)}</td><td class="num col-sec">${t.agu ? fmtNum(t.agu) : '–'}</td>
+      <td class="num">${fmtPct(t.pctReal)}</td>
       <td class="celula-pct ${info.classe}"><div class="conteudo-pct">
         <div class="medidor" ${dica(t.nome, fmtPct(t.pct), [info.rotulo + ` (meta ${fmtPct(t.meta, 0)})`])}><span style="width:${Math.min(100, t.pct).toFixed(1)}%"></span><i style="left:${Math.min(100, t.meta)}%"></i></div>
         <span class="valor">${iconeFaixa(t.faixa)} ${fmtPct(t.pct)}</span></div></td>
       <td class="faisca-cel">${svgFaisca(serie, { parcial: iParcial })}</td>
     </tr>`;
     if (aberta) {
-      const disc = t.disc.map(([nome, ch, conf, agu, validas]) => ({ nome, ch, conf, agu, validas, pct: ch ? validas / ch * 100 : 0 }))
+      const disc = t.disc.map(([nome, ch, conf, agu, validas]) => ({ nome, ch, conf, agu, validas, pctReal: ch ? conf / ch * 100 : 0, pct: ch ? validas / ch * 100 : 0 }))
         .map(x => ({ ...x, faixa: faixa(x.pct, t.meta), faltam: faltamParaMeta(x.ch, x.validas, t.meta) }))
         .sort((a, b) => a.pct - b.pct);
       html += `<tr><td colspan="7" class="sub-tabela"><div class="tabela-envolve"><table class="tabela">
         <caption class="vh">Disciplinas da turma ${esc(t.nome)}</caption>
-        <thead><tr><th>Disciplina</th><th class="num col-sec">CH prevista</th><th class="num col-sec">Confirmadas</th><th class="num col-sec">Confirm. válidas (máx. 100%)</th><th class="num col-sec">Aguardando</th><th class="num" title="Aulas que ainda precisam ser confirmadas para a disciplina atingir a meta da turma">Faltam p/ meta</th><th class="num">%</th><th>Situação</th></tr></thead>
-        <tbody>${disc.map(x => `<tr><td>${esc(titulo(x.nome))}</td><td class="num col-sec">${fmtNum(x.ch)}</td><td class="num col-sec">${fmtNum(x.conf, 1)}</td><td class="num col-sec">${fmtNum(x.validas, 1)}</td><td class="num col-sec">${x.agu ? fmtNum(x.agu, 1) : '–'}</td><td class="num">${x.faltam ? `<b>${fmtNum(x.faltam)}</b>` : '–'}</td><td class="num"><b>${fmtPct(x.pct)}</b></td><td>${seloFaixa(x.faixa)}</td></tr>`).join('')}</tbody>
+        <thead><tr><th>Disciplina</th><th class="num col-sec">CH prevista</th><th class="num col-sec">Confirmadas</th><th class="num col-sec">Aguardando</th><th class="num" title="Aulas que ainda precisam ser confirmadas para a disciplina atingir a meta da turma">Faltam p/ meta</th><th class="num">% real</th><th class="num">% considerado</th><th>Situação</th></tr></thead>
+        <tbody>${disc.map(x => `<tr><td>${esc(titulo(x.nome))}</td><td class="num col-sec">${fmtNum(x.ch)}</td><td class="num col-sec">${fmtNum(x.conf, 1)}</td><td class="num col-sec">${x.agu ? fmtNum(x.agu, 1) : '–'}</td><td class="num">${x.faltam ? `<b>${fmtNum(x.faltam)}</b>` : '–'}</td><td class="num">${fmtPct(x.pctReal)}</td><td class="num"><b>${fmtPct(x.pct)}</b></td><td>${seloFaixa(x.faixa)}</td></tr>`).join('')}</tbody>
       </table></div></td></tr>`;
     }
     return html;

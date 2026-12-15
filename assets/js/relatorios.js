@@ -620,20 +620,20 @@ function cabecalhoUnidade(pdf, u, r, o) {
 function tabelaTurmas(pdf, turmas) {
   pdf.tabela({
     colunas: [{ titulo: 'Turma' }, { titulo: 'Etapa', largura: 17 }, { titulo: 'Modal.', largura: 15 }, { titulo: 'CH prevista', largura: 14, alinhar: 'direita' },
-      { titulo: 'Confirm.', largura: 15, alinhar: 'direita' }, { titulo: 'Confirm. válidas (máx. 100%)', largura: 21, alinhar: 'direita' }, { titulo: 'Aguard.', largura: 14, alinhar: 'direita' }, { titulo: 'Percentual', largura: 24 }, { titulo: 'Situação', largura: 24 }],
-    linhas: turmas.map(t => [t.nome, t.etapa || '–', rotuloModCurto(t.mod), fmtNum(t.total), fmtNum(t.conf), fmtNum(t.validas), t.agu ? fmtNum(t.agu) : '–', fmtPct(t.pct), INFO_FAIXA[t.faixa].rotulo]),
+      { titulo: 'Confirm.', largura: 15, alinhar: 'direita' }, { titulo: 'Aguard.', largura: 14, alinhar: 'direita' }, { titulo: '% real', largura: 18, alinhar: 'direita' }, { titulo: '% considerado', largura: 27 }, { titulo: 'Situação', largura: 24 }],
+    linhas: turmas.map(t => [t.nome, t.etapa || '–', rotuloModCurto(t.mod), fmtNum(t.total), fmtNum(t.conf), t.agu ? fmtNum(t.agu) : '–', fmtPct(t.pctReal), fmtPct(t.pct), INFO_FAIXA[t.faixa].rotulo]),
     tamanho: 7.6,
     celula: (i, j, c) => j === 7 ? celulaPct(pdf, c, turmas[i].pct, turmas[i].meta, turmas[i].faixa) : j === 8 ? celulaSituacao(pdf, c, turmas[i].faixa, INFO_FAIXA[turmas[i].faixa].rotulo) : false
   });
 }
 
 function tabelaDisciplinas(pdf, disc, meta, { comTurma = false } = {}) {
-  const colunas = [...(comTurma ? [{ titulo: 'Turma', largura: 32 }] : []), { titulo: 'Disciplina' }, { titulo: 'CH prevista', largura: 15, alinhar: 'direita' }, { titulo: 'Confirm.', largura: 15, alinhar: 'direita' }, { titulo: 'Confirm. válidas (máx. 100%)', largura: 21, alinhar: 'direita' },
-    { titulo: 'Aguard.', largura: 14, alinhar: 'direita' }, { titulo: 'Faltam p/ meta', largura: 17, alinhar: 'direita', negrito: true }, { titulo: 'Percentual', largura: 24 }, { titulo: 'Situação', largura: 24 }];
+  const colunas = [...(comTurma ? [{ titulo: 'Turma', largura: 32 }] : []), { titulo: 'Disciplina' }, { titulo: 'CH prevista', largura: 15, alinhar: 'direita' }, { titulo: 'Confirm.', largura: 15, alinhar: 'direita' },
+    { titulo: 'Aguard.', largura: 14, alinhar: 'direita' }, { titulo: 'Faltam p/ meta', largura: 17, alinhar: 'direita', negrito: true }, { titulo: '% real', largura: 18, alinhar: 'direita' }, { titulo: '% considerado', largura: 27 }, { titulo: 'Situação', largura: 24 }];
   const k = comTurma ? 1 : 0;
   pdf.tabela({
     colunas,
-    linhas: disc.map(d => [...(comTurma ? [d.turma] : []), titulo(d.nome), fmtNum(d.ch), fmtNum(d.conf, 1), fmtNum(d.validas, 1), d.agu ? fmtNum(d.agu, 1) : '–', d.faltam ? fmtNum(d.faltam) : '–', fmtPct(d.pct), INFO_FAIXA[d.faixa].rotulo]),
+    linhas: disc.map(d => [...(comTurma ? [d.turma] : []), titulo(d.nome), fmtNum(d.ch), fmtNum(d.conf, 1), d.agu ? fmtNum(d.agu, 1) : '–', d.faltam ? fmtNum(d.faltam) : '–', fmtPct(d.pctReal), fmtPct(d.pct), INFO_FAIXA[d.faixa].rotulo]),
     tamanho: 7.6,
     celula: (i, j, c) => j === 6 + k ? celulaPct(pdf, c, disc[i].pct, disc[i].meta ?? meta, disc[i].faixa) : j === 7 + k ? celulaSituacao(pdf, c, disc[i].faixa, INFO_FAIXA[disc[i].faixa].rotulo) : false
   });
@@ -671,7 +671,7 @@ function turmasComFaixa(r, metas) {
   return r.turmas.map(t => ({ ...t, meta: metaDe(t.mod, metas) })).map(t => ({ ...t, faixa: faixa(t.pct, t.meta) }));
 }
 function disciplinasDe(t) {
-  return t.disc.map(([nome, ch, conf, agu, validas]) => ({ nome, ch, conf, agu, validas, pct: ch ? validas / ch * 100 : 0, turma: t.nome, meta: t.meta, faltam: faltamParaMeta(ch, validas, t.meta) }))
+  return t.disc.map(([nome, ch, conf, agu, validas]) => ({ nome, ch, conf, agu, validas, pctReal: ch ? conf / ch * 100 : 0, pct: ch ? validas / ch * 100 : 0, turma: t.nome, meta: t.meta, faltam: faltamParaMeta(ch, validas, t.meta) }))
     .map(d => ({ ...d, faixa: faixa(d.pct, t.meta) }));
 }
 const ordemEvasao = (a, b) => CATEGORIAS_EVASAO.indexOf(a.categoria) - CATEGORIAS_EVASAO.indexOf(b.categoria) || a.exibicao.localeCompare(b.exibicao, 'pt-BR');
@@ -766,7 +766,7 @@ const PDFS = {
       linhas(pdf, { meses, parcial: meses.indexOf(db.gres?.parcial), altura: 50, series: [
         { vals: pctSerie(db.mensal.gre), tipo: 'media', legenda: db.gre }, { vals: pctSerie(u.serie), tipo: 'destaque', legenda: 'Esta escola' }] });
     }
-    secao(pdf, 'Turmas', 'Ordenadas da menor para a maior porcentagem de aulas confirmadas. A marca no trilho indica a meta da turma.');
+    secao(pdf, 'Turmas', 'O % real inclui excedentes. O % considerado limita cada disciplina a 100% e define os gráficos e a situação.');
     tabelaTurmas(pdf, turmas);
     secao(pdf, 'Disciplinas por turma', '"Faltam p/ meta" é o número de aulas que ainda precisam ser confirmadas para a disciplina atingir a meta da turma. As aulas aguardando confirmação passam a contar quando forem confirmadas.');
     for (const t of turmas) {
@@ -1038,22 +1038,22 @@ function cabecalhoXlsx(db, o, tituloRel, escopo) {
   };
 }
 
-const COLS_RESUMO = [{ titulo: 'Unidade', largura: 46 }, { titulo: 'INEP', largura: 11 }, { titulo: 'Percentual', tipo: 'pct', largura: 12, situacao: true }, { titulo: 'Situação', largura: 15, situacao: true },
-  { titulo: 'CH prevista', tipo: 'inteiro', largura: 12 }, { titulo: 'Confirm. válidas (máx. 100%)', tipo: 'decimal', largura: 32 }, { titulo: 'Aguardando (h)', tipo: 'decimal', largura: 14 },
+const COLS_RESUMO = [{ titulo: 'Unidade', largura: 46 }, { titulo: 'INEP', largura: 11 }, { titulo: '% real', tipo: 'pct', largura: 13 }, { titulo: '% considerado', tipo: 'pct', largura: 19, situacao: true }, { titulo: 'Situação', largura: 15, situacao: true },
+  { titulo: 'CH prevista', tipo: 'inteiro', largura: 12 }, { titulo: 'Confirmadas', tipo: 'decimal', largura: 15 }, { titulo: 'Aguardando (h)', tipo: 'decimal', largura: 14 },
   { titulo: 'Turmas', tipo: 'inteiro', largura: 9 }, { titulo: 'Disciplinas em risco', tipo: 'inteiro', largura: 12 }, { titulo: 'Disciplinas em atenção', tipo: 'inteiro', largura: 12 },
   { titulo: 'Regular', tipo: 'pct', largura: 10 }, { titulo: 'EJA', tipo: 'pct', largura: 10 }, { titulo: 'Alfabetiza', tipo: 'pct', largura: 11 },
   { titulo: 'Docentes', tipo: 'inteiro', largura: 10 }, { titulo: 'Docentes em risco', tipo: 'inteiro', largura: 11 }, { titulo: 'Alunos em risco', tipo: 'inteiro', largura: 11 }];
 
 function linhaResumo(db, r, o) {
   const pm = m => { const x = resumoUnidade(db, r.u, m, o.metas); return x.temModalidade ? x.pct : null; };
-  return [r.u.exibicao, r.u.inep, r.pct, INFO_FAIXA[r.faixa].rotulo, r.total, r.validas, r.agu, r.turmas.length, r.discRisco, r.discAtencao, pm('regular'), pm('eja'), pm('alfabetiza'),
+  return [r.u.exibicao, r.u.inep, r.total ? r.conf / r.total * 100 : 0, r.pct, INFO_FAIXA[r.faixa].rotulo, r.total, r.conf, r.agu, r.turmas.length, r.discRisco, r.discAtencao, pm('regular'), pm('eja'), pm('alfabetiza'),
     r.professores.length, r.contaProf.risco, r.evasao.length];
 }
 
 const COLS_TURMAS = [{ titulo: 'Unidade', largura: 40 }, { titulo: 'Turma', largura: 48 }, { titulo: 'Etapa', largura: 20 }, { titulo: 'Modalidade', largura: 12 }, { titulo: 'CH prevista', tipo: 'inteiro', largura: 12 },
-  { titulo: 'Confirmadas', tipo: 'decimal', largura: 12 }, { titulo: 'Confirm. válidas (máx. 100%)', tipo: 'decimal', largura: 32 }, { titulo: 'Aguardando (h)', tipo: 'decimal', largura: 13 }, { titulo: 'Percentual', tipo: 'pct', largura: 12, situacao: true }, { titulo: 'Meta', tipo: 'pct', largura: 8 }, { titulo: 'Situação', largura: 15, situacao: true }];
+  { titulo: 'Confirmadas', tipo: 'decimal', largura: 12 }, { titulo: 'Aguardando (h)', tipo: 'decimal', largura: 13 }, { titulo: '% real', tipo: 'pct', largura: 13 }, { titulo: '% considerado', tipo: 'pct', largura: 19, situacao: true }, { titulo: 'Meta', tipo: 'pct', largura: 8 }, { titulo: 'Situação', largura: 15, situacao: true }];
 const COLS_DISC = [{ titulo: 'Unidade', largura: 40 }, { titulo: 'Turma', largura: 44 }, { titulo: 'Modalidade', largura: 12 }, { titulo: 'Disciplina', largura: 36 }, { titulo: 'CH prevista', tipo: 'inteiro', largura: 12 },
-  { titulo: 'Confirmadas', tipo: 'decimal', largura: 12 }, { titulo: 'Confirm. válidas (máx. 100%)', tipo: 'decimal', largura: 32 }, { titulo: 'Aguardando (h)', tipo: 'decimal', largura: 13 }, { titulo: 'Faltam p/ meta (aulas)', tipo: 'inteiro', largura: 13 }, { titulo: 'Percentual', tipo: 'pct', largura: 12, situacao: true }, { titulo: 'Situação', largura: 15, situacao: true }];
+  { titulo: 'Confirmadas', tipo: 'decimal', largura: 12 }, { titulo: 'Aguardando (h)', tipo: 'decimal', largura: 13 }, { titulo: 'Faltam p/ meta (aulas)', tipo: 'inteiro', largura: 13 }, { titulo: '% real', tipo: 'pct', largura: 13 }, { titulo: '% considerado', tipo: 'pct', largura: 19, situacao: true }, { titulo: 'Situação', largura: 15, situacao: true }];
 const COLS_PROF = [{ titulo: 'Unidade', largura: 42 }, { titulo: 'Docente', largura: 40 }, { titulo: 'CH registrada', tipo: 'decimal', largura: 13 }, { titulo: 'CH esperada', tipo: 'decimal', largura: 13 },
   { titulo: 'Percentual', tipo: 'pct', largura: 12, situacao: true }, { titulo: 'Situação', largura: 24, situacao: true }];
 const COLS_ALUNOS = [{ titulo: 'Unidade', largura: 42 }, { titulo: 'Aluno', largura: 40 }, { titulo: 'Etapa', largura: 22 }, { titulo: 'RA', largura: 15 }, { titulo: 'Classificação', largura: 24, situacao: true }, { titulo: 'Situação', largura: 14 }];
@@ -1061,9 +1061,9 @@ const sitEv = c => c === 'inativo' ? 'inativo' : c === 'altissimo' ? 'risco' : c
 
 function abasEscolaDetalhe(p, db, resumos, o) {
   const turmas = resumos.flatMap(r => turmasComFaixa(r, o.metas).map(t => ({ t, r })));
-  p.adicionarAba('Turmas', { colunas: COLS_TURMAS, linhas: turmas.map(({ t, r }) => [r.u.exibicao, t.nome, t.etapa || '', rotuloModCurto(t.mod), t.total, t.conf, t.validas, t.agu, t.pct, t.meta, INFO_FAIXA[t.faixa].rotulo]), situacao: i => turmas[i].t.faixa });
+  p.adicionarAba('Turmas', { colunas: COLS_TURMAS, linhas: turmas.map(({ t, r }) => [r.u.exibicao, t.nome, t.etapa || '', rotuloModCurto(t.mod), t.total, t.conf, t.agu, t.pctReal, t.pct, t.meta, INFO_FAIXA[t.faixa].rotulo]), situacao: i => turmas[i].t.faixa });
   const disc = turmas.flatMap(({ t, r }) => disciplinasDe(t).map(d => ({ d, r, t })));
-  p.adicionarAba('Disciplinas', { colunas: COLS_DISC, linhas: disc.map(({ d, r, t }) => [r.u.exibicao, t.nome, rotuloModCurto(t.mod), titulo(d.nome), d.ch, d.conf, d.validas, d.agu, d.faltam, d.pct, INFO_FAIXA[d.faixa].rotulo]), situacao: i => disc[i].d.faixa });
+  p.adicionarAba('Disciplinas', { colunas: COLS_DISC, linhas: disc.map(({ d, r, t }) => [r.u.exibicao, t.nome, rotuloModCurto(t.mod), titulo(d.nome), d.ch, d.conf, d.agu, d.faltam, d.pctReal, d.pct, INFO_FAIXA[d.faixa].rotulo]), situacao: i => disc[i].d.faixa });
 }
 
 function abaDocentes(p, db, lista) {
@@ -1149,7 +1149,7 @@ const XLSX = {
     const ord = [...g.resumos].sort((a, b) => b.pct - a.pct);
     p.adicionarAba('Ranking', { ...cabecalhoXlsx(db, o, 'Ranking das escolas', db.gre), colunas: [{ titulo: 'Posição', tipo: 'inteiro', largura: 9 }, ...COLS_RESUMO], linhas: ord.map((r, i) => [i + 1, ...linhaResumo(db, r, o)]), situacao: i => ord[i].faixa });
     const piores = g.resumos.flatMap(r => turmasComFaixa(r, o.metas).map(t => ({ t, r }))).filter(x => x.t.pct < x.t.meta).sort((a, b) => (a.t.pct - a.t.meta) - (b.t.pct - b.t.meta));
-    p.adicionarAba('Turmas abaixo da meta', { colunas: COLS_TURMAS, linhas: piores.map(({ t, r }) => [r.u.exibicao, t.nome, t.etapa || '', rotuloModCurto(t.mod), t.total, t.conf, t.validas, t.agu, t.pct, t.meta, INFO_FAIXA[t.faixa].rotulo]), situacao: i => piores[i].t.faixa });
+    p.adicionarAba('Turmas abaixo da meta', { colunas: COLS_TURMAS, linhas: piores.map(({ t, r }) => [r.u.exibicao, t.nome, t.etapa || '', rotuloModCurto(t.mod), t.total, t.conf, t.agu, t.pctReal, t.pct, t.meta, INFO_FAIXA[t.faixa].rotulo]), situacao: i => piores[i].t.faixa });
     abaGres(p, db);
     return { bytes: await p.gerar(), partesNome: ['Panorama', db.gre] };
   },
@@ -1171,7 +1171,7 @@ const XLSX = {
     const p = new PastaExcel({ titulo: 'Pendências', autor: o.responsavel });
     const disc = resumos.flatMap(r => turmasComFaixa(r, o.metas).flatMap(t => disciplinasDe(t).filter(d => d.faixa === 'risco' || d.faixa === 'atencao').map(d => ({ d, t, r }))));
     p.adicionarAba('Disciplinas pendentes', { ...cabecalhoXlsx(db, o, 'Pendências', o.escola ? unidades[0].exibicao : 'Todas as unidades'), colunas: COLS_DISC,
-      linhas: disc.map(({ d, t, r }) => [r.u.exibicao, t.nome, rotuloModCurto(t.mod), titulo(d.nome), d.ch, d.conf, d.validas, d.agu, d.faltam, d.pct, INFO_FAIXA[d.faixa].rotulo]), situacao: i => disc[i].d.faixa });
+      linhas: disc.map(({ d, t, r }) => [r.u.exibicao, t.nome, rotuloModCurto(t.mod), titulo(d.nome), d.ch, d.conf, d.agu, d.faltam, d.pctReal, d.pct, INFO_FAIXA[d.faixa].rotulo]), situacao: i => disc[i].d.faixa });
     const agu = resumos.flatMap(r => r.turmas.filter(t => t.agu > 0).map(t => ({ t, r })));
     p.adicionarAba('Aguardando confirmação', { colunas: [{ titulo: 'Unidade', largura: 42 }, { titulo: 'Turma', largura: 50 }, { titulo: 'Etapa', largura: 20 }, { titulo: 'Aguardando (h)', tipo: 'decimal', largura: 14 }], linhas: agu.map(({ t, r }) => [r.u.exibicao, t.nome, t.etapa || '', t.agu]) });
     if (!(o.modalidade === 'eja' || o.modalidade === 'alfabetiza')) {
@@ -1211,8 +1211,8 @@ const XLSX = {
     abaAlunos(p, db.evasao);
     abaMensalEscolas(p, db, db.unidades);
     abaGres(p, db);
-    const excl = db.unidades.flatMap(u => u.excluidas.map(t => [u.exibicao, t.nome, rotuloModCurto(t.mod), t.motivo === 'concluida' ? 'Concluída (EJA/Alfabetiza)' : 'Sem registros', t.total, t.conf, t.validas]));
-    if (excl.length) p.adicionarAba('Turmas fora do cálculo', { colunas: [{ titulo: 'Unidade', largura: 42 }, { titulo: 'Turma', largura: 50 }, { titulo: 'Modalidade', largura: 12 }, { titulo: 'Motivo', largura: 26 }, { titulo: 'CH prevista', tipo: 'inteiro', largura: 12 }, { titulo: 'Confirmadas', tipo: 'decimal', largura: 12 }, { titulo: 'Confirm. válidas (máx. 100%)', tipo: 'decimal', largura: 32 }], linhas: excl });
+    const excl = db.unidades.flatMap(u => u.excluidas.map(t => [u.exibicao, t.nome, rotuloModCurto(t.mod), t.motivo === 'concluida' ? 'Concluída (EJA/Alfabetiza)' : 'Sem registros', t.total, t.conf, t.total ? t.conf / t.total * 100 : 0, t.total ? t.validas / t.total * 100 : 0]));
+    if (excl.length) p.adicionarAba('Turmas fora do cálculo', { colunas: [{ titulo: 'Unidade', largura: 42 }, { titulo: 'Turma', largura: 50 }, { titulo: 'Modalidade', largura: 12 }, { titulo: 'Motivo', largura: 26 }, { titulo: 'CH prevista', tipo: 'inteiro', largura: 12 }, { titulo: 'Confirmadas', tipo: 'decimal', largura: 12 }, { titulo: '% real', tipo: 'pct', largura: 13 }, { titulo: '% considerado', tipo: 'pct', largura: 19, situacao: true }], linhas: excl });
     return { bytes: await p.gerar(), partesNome: ['Base completa', db.gre] };
   }
 };

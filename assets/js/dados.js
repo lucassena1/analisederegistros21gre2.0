@@ -15,7 +15,7 @@ export function preparar(b) {
   const unidades = (b.unidades || []).map(u => ({
     ...u,
     exibicao: titulo(u.nome),
-    turmas: u.turmas.map(t => ({ ...t, pct: t.total ? t.validas / t.total * 100 : 0 })),
+    turmas: u.turmas.map(t => ({ ...t, pctReal: t.total ? t.conf / t.total * 100 : 0, pct: t.total ? t.validas / t.total * 100 : 0 })),
     serie: mensal?.unidades?.[u.id] || null
   }));
   const porId = new Map(unidades.map(u => [u.id, u]));

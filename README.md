@@ -4,7 +4,7 @@ Painel da 21ª GRE com o registro de aulas previstas e confirmadas por escola, t
 
 ## Percentual de aulas confirmadas
 
-A coluna **Confirmadas** mantém o valor original. Ao lado, **Confirm. válidas (máx. 100%)** mostra o menor valor entre as aulas confirmadas e a CH prevista de cada disciplina na turma. Por exemplo, duas disciplinas de 40 h com 55 h e 25 h confirmadas somam 65 h válidas de 80 h (81,25%). O excedente de 15 h não compensa a pendência da segunda disciplina.
+A coluna **Confirmadas** mantém o valor original. As tabelas apresentam **% real** (confirmadas ÷ CH prevista × 100, inclusive acima de 100%) e **% considerado** (soma das confirmadas limitadas à CH de cada disciplina ÷ soma da CH prevista × 100). Por exemplo, duas disciplinas de 40 h com 55 h e 25 h confirmadas somam 65 h válidas de 80 h (81,25%). O excedente de 15 h não compensa a pendência da segunda disciplina.
 
 Turma, escola e GRE usam **100 × soma das confirmadas válidas ÷ soma da CH prevista**. A mesma base alimenta o ranking das escolas, as situações, os relatórios e o cálculo de “Faltam p/ meta”. Aulas aguardando confirmação permanecem fora da conta.
 
