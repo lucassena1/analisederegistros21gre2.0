@@ -1,0 +1,17 @@
+Emitido em: 15/12/2026
+Porcentagem Regular: 100
+Porcentagem EJA: 100
+
+# ------------------------------------------------------------------
+# Configuração do painel da 21ª GRE
+#
+# Altere só o que vem depois dos dois-pontos nas três linhas acima.
+#   Emitido em: data dos dados, no formato dia/mês/ano (ex.: 07/12/2026).
+#     Aparece no topo do painel e em todos os relatórios (PDF e Excel).
+#   Porcentagem Regular: meta das turmas do ensino regular, em %.
+#   Porcentagem EJA: meta das turmas de EJA e do Alfabetiza, em %.
+#
+# Depois de salvar, publique de novo. No Vercel o painel é refeito
+# sozinho a cada envio, já com a nova data e as novas metas.
+# Linhas que começam com # são só explicação e podem ficar como estão.
+# ------------------------------------------------------------------
