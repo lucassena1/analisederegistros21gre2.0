@@ -248,11 +248,16 @@ function htmlTurmas(r, metas) {
       const disc = t.disc.map(([nome, ch, conf, agu, validas]) => ({ nome, ch, conf, agu, validas, pctReal: ch ? conf / ch * 100 : 0, pct: ch ? validas / ch * 100 : 0 }))
         .map(x => ({ ...x, faixa: faixa(x.pct, t.meta), faltam: faltamParaMeta(x.ch, x.validas, t.meta) }))
         .sort((a, b) => a.pct - b.pct);
-      html += `<tr><td colspan="7" class="sub-tabela"><div class="tabela-envolve"><table class="tabela">
+      html += `<tr><td colspan="7" class="sub-tabela">
+        <div class="segmentado filtro-disc" role="group" aria-label="Disciplinas por percentual real">
+          <button type="button" data-acao="filtro-disc" data-valor="todas" aria-pressed="true">Todas (${disc.length})</button>
+          <button type="button" data-acao="filtro-disc" data-valor="acima" aria-pressed="false">▲ Acima de 100% (${disc.filter(x => x.pctReal > 100).length})</button>
+        </div>
+        <div class="tabela-envolve"><table class="tabela">
         <caption class="vh">Disciplinas da turma ${esc(t.nome)}</caption>
         <thead><tr><th>Disciplina</th><th class="num col-sec">CH prevista</th><th class="num col-sec">Confirmadas</th><th class="num col-sec">Aguardando</th><th class="num" title="Aulas que ainda precisam ser confirmadas para a disciplina atingir a meta da turma">Faltam p/ meta</th><th class="num">% real</th><th class="num">% considerado</th><th>Situação</th></tr></thead>
-        <tbody>${disc.map(x => `<tr><td>${esc(titulo(x.nome))}</td><td class="num col-sec">${fmtNum(x.ch)}</td><td class="num col-sec">${fmtNum(x.conf, 1)}</td><td class="num col-sec">${x.agu ? fmtNum(x.agu, 1) : '–'}</td><td class="num">${x.faltam ? `<b>${fmtNum(x.faltam)}</b>` : '–'}</td><td class="num">${fmtPct(x.pctReal)}</td><td class="num"><b>${fmtPct(x.pct)}</b></td><td>${seloFaixa(x.faixa)}</td></tr>`).join('')}</tbody>
-      </table></div></td></tr>`;
+        <tbody>${disc.map(x => `<tr class="${x.pctReal > 100 ? 'excedente' : ''}"><td>${esc(titulo(x.nome))}</td><td class="num col-sec">${fmtNum(x.ch)}</td><td class="num col-sec">${fmtNum(x.conf, 1)}</td><td class="num col-sec">${x.agu ? fmtNum(x.agu, 1) : '–'}</td><td class="num">${x.faltam ? `<b>${fmtNum(x.faltam)}</b>` : '–'}</td><td class="num real-disc">${fmtPct(x.pctReal)}</td><td class="num"><b>${fmtPct(x.pct)}</b></td><td>${x.pctReal > 100 ? seloFaixa('acima', 'Acima de 100%') : seloFaixa(x.faixa)}</td></tr>`).join('')}</tbody>
+      </table></div><div class="vazio sem-excedentes" hidden>Nenhuma disciplina acima de 100% nesta turma.</div></td></tr>`;
     }
     return html;
   }).join('');
@@ -336,6 +341,15 @@ export const acoes = {
     const ord = ctx.estado.ordemTurmas || { col: 'pct', dir: 1 };
     ctx.estado.ordemTurmas = ord.col === col ? { col, dir: -ord.dir } : { col, dir: col === 'nome' || col === 'pct' ? 1 : -1 };
     renderizarDetalhe();
+  },
+  'filtro-disc'(alvo) {
+    const bloco = alvo.closest('.sub-tabela');
+    const acima = alvo.dataset.valor === 'acima';
+    bloco.querySelectorAll('.filtro-disc button').forEach(b => b.setAttribute('aria-pressed', String(b === alvo)));
+    bloco.querySelectorAll('tbody tr').forEach(linha => {
+      linha.hidden = acima && !linha.classList.contains('excedente');
+    });
+    bloco.querySelector('.sem-excedentes').hidden = !acima || !!bloco.querySelector('.excedente');
   },
   'filtro-turmas'(alvo, ctx) {
     ctx.estado.somentePendencias = alvo.dataset.valor === 'pend';

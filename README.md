@@ -125,3 +125,7 @@ scripts/servidor.js        servidor local para conferência
 ## Observação sobre privacidade
 
 O site publicado continua aberto a quem tiver o endereço, e o `dados.json` contém nomes de professores e alunos (sem CPF). Se o acesso precisar ser restrito, veja as opções de proteção de acesso (Deployment Protection) disponíveis no plano da Vercel usado pela GRE.
+
+### Filtro de disciplinas
+
+Ao abrir uma turma, selecione **Acima de 100%** para ver as disciplinas cujo percentual real ultrapassa 100%. O destaque roxo é local e não altera os indicadores. **Todas** restaura a lista.
