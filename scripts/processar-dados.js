@@ -3,6 +3,7 @@
 // As regras são as mesmas que o painel aplicava no navegador; a diferença é
 // que agora o trabalho é feito uma vez só, no deploy.
 
+import { turmasAtuais } from './turmas-atuais.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { abrirXlsx, lerCsv, decodificarTexto } from './leitor-planilhas.js';
@@ -162,8 +163,9 @@ function processarEscolas(pasta, avisos, fontes) {
       if (!u.inep) u.inep = apenasDigitos(col.valor(l, COL.inep));
       if (!u.municipio) u.municipio = String(col.valor(l, COL.municipio) || '').trim();
 
-      let t = u.turmas.get(turmaNome);
-      if (!t) { t = { nome: turmaNome, ids: new Set(), total: 0, conf: 0, validas: 0, agu: 0, disc: [] }; u.turmas.set(turmaNome, t); }
+      const chaveTurma = modalidade(turmaNome) === 'eja' ? JSON.stringify([turmaNome,idTurma]) : turmaNome;
+      let t = u.turmas.get(chaveTurma);
+      if (!t) { t = { nome: turmaNome, ids: new Set(), total: 0, conf: 0, validas: 0, agu: 0, disc: [] }; u.turmas.set(chaveTurma, t); }
       if (idTurma) t.ids.add(idTurma);
       const ch = numero(col.valor(l, COL.ch));
       const conf = numero(col.valor(l, COL.conf));
@@ -185,10 +187,7 @@ function processarEscolas(pasta, avisos, fontes) {
     for (const t of u.turmas.values()) {
       const mod = modalidade(t.nome);
       const base = { nome: t.nome, ids: [...t.ids], mod, total: r2(t.total), conf: r2(t.conf), validas: r2(t.validas), agu: r2(t.agu) };
-      if (t.disc.every(d => d[2] === 0 && d[3] === 0)) { excluidas.push({ ...base, disc: t.disc, motivo: 'sem-registro' }); continue; }
-      // Turmas concluídas de EJA e Alfabetiza não entram nos registros nem na
-      // contabilidade da escola e da GRE (regra mantida do painel anterior).
-      if (t.total > 0 && t.disc.every(([, prevista, confirmada]) => confirmada >= prevista) && mod !== 'regular') { excluidas.push({ ...base, disc: t.disc, motivo: 'concluida' }); continue; }
+      if (t.disc.every(d => d[2] === 0 && d[3] === 0)) continue;
       turmas.push({ ...base, disc: t.disc });
     }
     const total = turmas.reduce((s, t) => s + t.total, 0);
@@ -528,6 +527,18 @@ export function processarTudo(raizPublic, agora = new Date(), config = null) {
   const evasao = processarEvasao(path.join(raizPublic, 'evasao'), localizar, avisos, fontes.evasao);
   const gre = processarGre(path.join(raizPublic, 'gre'), unidades, avisos, agora, config?.dataReferencia || null);
   if (gre) fontes.gre = gre.arquivo;
+
+  // A série mensal oficial permanece histórica. O painel de registros e
+  // seus relatórios usam as turmas vigentes, antes de calcular percentuais.
+  for (const u of unidades) {
+    const atuais = turmasAtuais(u.turmas, gre?.mensal?.turmas);
+    u.turmas = [];
+    for (const t of atuais) {
+      if (t.mod !== 'regular' && t.total > 0 && t.disc.every(([,ch,conf]) => conf >= ch)) {
+        u.excluidas.push({...t, motivo:'concluida'});
+      } else u.turmas.push(t);
+    }
+  }
 
   // Etapa censo de cada turma (vem da planilha da SEDUC) ajuda nos filtros.
   if (gre?.mensal?.turmas) {
