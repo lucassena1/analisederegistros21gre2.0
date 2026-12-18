@@ -206,9 +206,34 @@ export function htmlRanking(resumos, { meta, selecionado, escalaMax } = {}) {
  * Ranking em cartões dispostos na horizontal (uma grade que ocupa a largura toda).
  * Cada cartão: posição, nome, percentual com o símbolo da situação, barra com a meta e pendências.
  */
+function seloMetaCartao(r) {
+  const falta = r.meta - r.pct;
+  if (falta <= 0) return '<span class="ce-meta meta-ok">Meta atingida</span>';
+  const perto = falta < 3;
+  const valor = falta < 0.05 ? '&lt; 0,1' : fmtPct(falta).replace('%', '');
+  return `<span class="ce-meta ${perto ? 'meta-perto' : 'meta-alerta'}">${perto ? 'Próximo da meta' : 'Em atenção'}<b title="Diferença para a meta em pontos percentuais">${valor} p.p.</b></span>`;
+}
+
 export function htmlCartoesRanking(resumos, { selecionado, complementares = true } = {}) {
   if (!resumos.length) return '<p class="vazio"><strong>Nenhuma escola</strong>Ajuste os filtros para ver o ranking.</p>';
-  return `<div class="cartoes-ranking" role="list">${resumos.map((r, i) => {
+  const grupos = [
+    { nome: 'Meta atingida', classe: 'meta-ok', itens: [] },
+    { nome: 'Próximo da meta', classe: 'meta-perto', itens: [] },
+    { nome: 'Em atenção', classe: 'meta-alerta', itens: [] }
+  ];
+  resumos.forEach((r, i) => {
+    const falta = r.meta - r.pct;
+    grupos[falta <= 0 ? 0 : falta < 3 ? 1 : 2].itens.push({ r, i });
+  });
+  return grupos.map(({ nome, classe, itens }) => {
+    const total = itens.length;
+    const conteudo = total ? grade(itens) : '<p class="fraco">Nenhuma escola neste grupo.</p>';
+    return `<section class="grupo-ranking" aria-label="${nome}">
+      <h3 class="${classe}">${nome}<span>${total} ${total === 1 ? 'escola' : 'escolas'}</span></h3>
+      ${conteudo}</section>`;
+  }).join('');
+  function grade(itens) {
+  return `<div class="cartoes-ranking" role="list">${itens.map(({ r, i }) => {
     const info = INFO_FAIXA[r.faixa];
     const extras = [];
     if (r.agu > 0) extras.push(`${fmtNum(r.agu)} h aguardando`);
@@ -216,6 +241,7 @@ export function htmlCartoesRanking(resumos, { selecionado, complementares = true
     if (complementares && r.evasao.length) extras.push(`${r.evasao.length} aluno${r.evasao.length > 1 ? 's' : ''} em risco`);
     return `<button type="button" role="listitem" class="cartao-escola ${info.classe}" data-acao="abrir-escola" data-id="${esc(r.u.id)}" ${r.u.id === selecionado ? 'aria-current="true"' : ''}
       ${dica(r.u.exibicao, fmtPct(r.pct), [`${info.rotulo} (meta ${fmtPct(r.meta, 0)})`, `${fmtNum(r.validas)} de ${fmtNum(r.total)} aulas confirmadas válidas`])}>
+      ${seloMetaCartao(r)}
       <span class="ce-pos">${i + 1}</span>
       <span class="ce-nome"><span>${esc(r.u.exibicao)}</span></span>
       <span class="ce-pct">${iconeFaixa(r.faixa)}${fmtPct(r.pct)}</span>
@@ -223,6 +249,7 @@ export function htmlCartoesRanking(resumos, { selecionado, complementares = true
       <span class="ce-extra">${extras.length ? extras.map(x => `<span>${x}</span>`).join('') : '<span>Sem pendências de confirmação</span>'}</span>
     </button>`;
   }).join('')}</div>`;
+  }
 }
 
 /* ------------------------------------------------------------------ linhas mês a mês */

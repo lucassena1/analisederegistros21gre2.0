@@ -44,15 +44,25 @@ export function renderizar(el, ctx) {
   }
 
   const modoRanking = estado.rankingModo ||= armazenamento.ler('gre21.rankingModo', 'lista');
+  const atingida = ordenados.filter(r => r.pct >= r.meta).length;
+  const atencao = ordenados.filter(r => r.pct - r.meta <= -3).length;
+  const perto = ordenados.length - atingida - atencao;
   const painelRanking = `<section class="painel" aria-labelledby="t-ranking">
-        <div class="painel-cab"><div><h2 id="t-ranking">Ranking das escolas</h2><p class="sub">Percentual de aulas confirmadas válidas sobre a carga horária prevista. ${modoRanking === 'cartoes' ? 'A marca no trilho indica a meta.' : 'A linha vertical marca a meta.'} Clique em uma escola para abrir os detalhes.</p></div>
+        <div class="painel-cab"><div><div class="ranking-titulo"><h2 id="t-ranking">Ranking das escolas</h2>
+          <span class="ranking-filtro" role="status"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>Filtro ativo <strong>${esc(rotuloModalidade(mod))}</strong></span></div><p class="sub">Percentual de aulas confirmadas válidas sobre a carga horária prevista. ${modoRanking === 'cartoes' ? 'A marca no trilho indica a meta.' : 'A linha vertical marca a meta.'} Clique em uma escola para abrir os detalhes.</p></div>
+          <div class="ranking-topo">
+            <div class="ranking-situacoes" role="group" aria-label="Escolas por situação">
+              <span class="meta-ok" title="Na meta ou acima dela">Meta atingida <b>${atingida}</b></span>
+              <span class="meta-perto" title="Menos de 3 pontos percentuais abaixo da meta">Próximo da meta <b>${perto}</b></span>
+              <span class="meta-alerta" title="3 pontos percentuais ou mais abaixo da meta">Em atenção <b>${atencao}</b></span>
+            </div>
           <div class="ferramentas">
             <div class="segmentado" role="group" aria-label="Forma de exibir o ranking">
               <button type="button" data-acao="ranking-modo" data-valor="lista" aria-pressed="${modoRanking === 'lista'}">Barras</button>
               <button type="button" data-acao="ranking-modo" data-valor="cartoes" aria-pressed="${modoRanking === 'cartoes'}">Cartões</button>
             </div>
             <button type="button" class="botao botao-pequeno" data-acao="ranking-pdf" title="Baixar o ranking em PDF, com os cartões e as barras">Baixar PDF</button>
-          </div></div>
+          </div></div></div>
         <div class="painel-corpo">${modoRanking === 'cartoes'
           ? htmlCartoesRanking(ordenados, { selecionado: estado.escola, complementares })
           : htmlRanking(ordenados, { meta: g.meta, selecionado: estado.escola })}</div>

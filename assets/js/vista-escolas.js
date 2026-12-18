@@ -159,6 +159,7 @@ function renderizarDetalhe() {
           <span>Modalidade <b>${esc(rotuloModalidade(mod))}</b></span>
         </div>
       </div>
+      <strong class="meta-escola meta-${d >= 0 ? 'ok' : d > -3 ? 'perto' : 'alerta'}" role="status">${d >= 0 ? '✓ Meta atingida' : d > -3 ? '◷ Próximo da meta' : '⚠ Em atenção'}</strong>
       <div class="acoes">
         <button type="button" class="botao botao-pequeno" data-acao="rel-escola" data-formato="pdf" title="Relatório completo da escola em PDF">PDF completo</button>
         <button type="button" class="botao botao-pequeno" data-acao="rel-pendencias" title="Somente disciplinas em risco ou atenção, docentes em risco e alunos em risco">PDF de pendências</button>
@@ -166,10 +167,10 @@ function renderizarDetalhe() {
         <button type="button" class="botao botao-pequeno botao-texto" data-acao="rel-opcoes" title="Adicionar observações, assinatura e outras opções">Mais opções</button>
       </div>
       <div class="detalhe-progresso">
-        ${seloFaixa(r.faixa, `${INFO_FAIXA[r.faixa].rotulo}: ${fmtPct(r.pct)}`, true)}
+        ${seloFaixa(r.faixa, `${fmtPct(r.pct)}`, true)}
         <div>
           <div class="medidor medidor-grande ${info.classe}" role="img" aria-label="${fmtPct(r.pct)} de aulas confirmadas; meta ${fmtPct(r.meta, 0)}"><span style="width:${Math.min(100, r.pct).toFixed(1)}%"></span><i style="left:${Math.min(100, r.meta)}%"></i></div>
-          <p class="fraco" style="font-size:13.5px;margin-top:6px">${d < 0 ? `Faltam ${fmtPontos(d)} para a meta de ${fmtPct(r.meta, 0)}.` : `${fmtPontos(d)} acima da meta de ${fmtPct(r.meta, 0)}.`}</p>
+          <p class="fraco" style="font-size:13.5px;margin-top:6px">${d === 0 ? `Meta de ${fmtPct(r.meta, 0)} atingida.` : d < 0 ? `Faltam ${fmtPontos(d)} para a meta de ${fmtPct(r.meta, 0)}.` : `${fmtPontos(d)} acima da meta de ${fmtPct(r.meta, 0)}.`}</p>
         </div>
       </div>
     </section>
