@@ -8,7 +8,7 @@ A coluna **Confirmadas** mantém o valor original. As tabelas apresentam **% rea
 
 Turma, escola e GRE usam **100 × soma das confirmadas válidas ÷ soma da CH prevista**. A mesma base alimenta o ranking das escolas, as situações, os relatórios e o cálculo de “Faltam p/ meta”. Aulas aguardando confirmação permanecem fora da conta.
 
-A exclusão de turmas concluídas de EJA e Alfabetiza mantém o percentual bruto de 99,5% ou mais. A regra de turmas sem registro permanece igual. O gráfico Mês a mês e o ranking das GREs usam a planilha oficial da SEDUC.
+A conclusão de EJA e Alfabetiza exige toda a carga prevista confirmada em cada disciplina. Excedentes não compensam faltas em outras disciplinas. A regra de turmas sem registro permanece igual. O gráfico Mês a mês e o ranking das GREs usam a planilha oficial da SEDUC.
 
 ## Data e metas: arquivo `configuracao.txt`
 
@@ -97,7 +97,7 @@ e abra http://localhost:4173.
 
 - Situação em relação à meta: risco (3 pontos ou mais abaixo), atenção (menos de 3 abaixo), conforme (da meta até 3 acima), acima da meta (3 ou mais acima).
 - Metas: as de `configuracao.txt`. Em "Metas", no alto da página, dá para simular outros valores; a simulação vale só naquela tela e é desfeita ao recarregar.
-- Turmas de EJA e Alfabetiza já concluídas (99,5% ou mais) e turmas sem nenhum registro não entram no cálculo. O painel mostra quais são.
+- Turmas de EJA e Alfabetiza já concluídas (100% da carga confirmada em cada disciplina) e turmas sem nenhum registro não entram no cálculo. O painel mostra quais são.
 - Docentes: risco abaixo de 70%, atenção de 70% a 89,9%, conforme de 90% a 100%, acima da carga prevista acima de 100%.
 - Anexos Arthur Medeiros Carneiro e Areolino Leoncio da Silva aparecem separados da sede do CETI Florestan Fernandes.
 

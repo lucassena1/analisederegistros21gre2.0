@@ -16,7 +16,6 @@ export const CONFIG = {
   ],
   sede: { marcador: 'FLORESTANFERNANDES', nome: 'CETI PROFESSOR FLORESTAN FERNANDES' },
   // Turmas de EJA e Alfabetiza com este percentual ou mais são consideradas concluídas.
-  percentualConcluida: 99.5,
   // Metas usadas só se o arquivo configuracao.txt faltar ou tiver valor inválido.
   // As metas oficiais ficam em configuracao.txt, na raiz do projeto.
   metasPadrao: { regular: 93, eja: 85 },
@@ -185,13 +184,11 @@ function processarEscolas(pasta, avisos, fontes) {
     const turmas = [], excluidas = [];
     for (const t of u.turmas.values()) {
       const mod = modalidade(t.nome);
-      // A conclusão de EJA/Alfabetiza mantém o percentual bruto.
-      const percent = t.total ? t.conf / t.total * 100 : 0;
       const base = { nome: t.nome, ids: [...t.ids], mod, total: r2(t.total), conf: r2(t.conf), validas: r2(t.validas), agu: r2(t.agu) };
       if (t.disc.every(d => d[2] === 0 && d[3] === 0)) { excluidas.push({ ...base, disc: t.disc, motivo: 'sem-registro' }); continue; }
       // Turmas concluídas de EJA e Alfabetiza não entram nos registros nem na
       // contabilidade da escola e da GRE (regra mantida do painel anterior).
-      if (percent >= CONFIG.percentualConcluida && mod !== 'regular') { excluidas.push({ ...base, disc: t.disc, motivo: 'concluida' }); continue; }
+      if (t.total > 0 && t.disc.every(([, prevista, confirmada]) => confirmada >= prevista) && mod !== 'regular') { excluidas.push({ ...base, disc: t.disc, motivo: 'concluida' }); continue; }
       turmas.push({ ...base, disc: t.disc });
     }
     const total = turmas.reduce((s, t) => s + t.total, 0);
