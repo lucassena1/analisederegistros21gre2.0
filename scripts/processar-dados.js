@@ -188,14 +188,14 @@ function processarEscolas(pasta, avisos, fontes) {
       // A conclusão de EJA/Alfabetiza mantém o percentual bruto.
       const percent = t.total ? t.conf / t.total * 100 : 0;
       const base = { nome: t.nome, ids: [...t.ids], mod, total: r2(t.total), conf: r2(t.conf), validas: r2(t.validas), agu: r2(t.agu) };
-      if (t.disc.every(d => d[2] === 0 && d[3] === 0)) { excluidas.push({ ...base, motivo: 'sem-registro' }); continue; }
+      if (t.disc.every(d => d[2] === 0 && d[3] === 0)) { excluidas.push({ ...base, disc: t.disc, motivo: 'sem-registro' }); continue; }
       // Turmas concluídas de EJA e Alfabetiza não entram nos registros nem na
       // contabilidade da escola e da GRE (regra mantida do painel anterior).
-      if (percent >= CONFIG.percentualConcluida && mod !== 'regular') { excluidas.push({ ...base, motivo: 'concluida' }); continue; }
+      if (percent >= CONFIG.percentualConcluida && mod !== 'regular') { excluidas.push({ ...base, disc: t.disc, motivo: 'concluida' }); continue; }
       turmas.push({ ...base, disc: t.disc });
     }
     const total = turmas.reduce((s, t) => s + t.total, 0);
-    if (!total) {
+    if (!total && !excluidas.length) {
       avisos.push(`Escolas: "${u.nome}" não tem carga horária válida nos arquivos enviados e não aparece no painel.`);
       continue;
     }

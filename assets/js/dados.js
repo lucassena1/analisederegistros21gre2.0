@@ -1,7 +1,7 @@
 // Carrega o dados.json gerado no build e prepara índices para o painel.
 
 import { norm, titulo, agrupar, somar, fmtData } from './util.js';
-import { metricas, turmasDaModalidade, faixa, faixaProfessor, categoriaEvasao, metaDe } from './regras.js';
+import { incluiModalidade, metricas, turmasDaModalidade, faixa, faixaProfessor, categoriaEvasao, metaDe } from './regras.js';
 
 export async function carregarDados(forcar = false) {
   const url = 'dados.json' + (forcar ? `?t=${Date.now()}` : '');
@@ -132,9 +132,10 @@ export function filtrarEscolas(db, f, metas) {
   const qTurma = norm(f.turma);
   const usaComplementares = !(f.modalidade === 'eja' || f.modalidade === 'alfabetiza');
   let lista = db.unidades.map(u => resumoUnidade(db, u, f.modalidade, metas)).filter(r => {
-    if (!r.temModalidade) return false;
+    const extras = r.u.excluidas.filter(t => incluiModalidade(f.modalidade,t.mod));
+    if (!r.temModalidade && !extras.length) return false;
     if (q && !norm(r.u.nome).includes(q) && !String(r.u.inep).includes(f.busca.trim())) return false;
-    if (qTurma && !r.turmas.some(t => norm(t.nome).includes(qTurma) || norm(t.etapa).includes(qTurma))) return false;
+    if (qTurma && !r.turmas.concat(extras).some(t => norm(t.nome).includes(qTurma) || norm(t.etapa).includes(qTurma))) return false;
     if (f.pendencia === 'com' && !(r.agu > 0)) return false;
     if (f.pendencia === 'sem' && r.agu > 0) return false;
     if (f.situacao !== 'todas' && r.faixa !== f.situacao) return false;

@@ -127,13 +127,17 @@ function renderizarDetalhe() {
   const matriculas = u.serie?.matriculas;
   const turmasPend = r.turmas.filter(t => ['risco', 'atencao'].includes(faixa(t.pct, metaDe(t.mod, metas)))).length;
 
+  if (!r.temModalidade && u.excluidas.some(t => incluiModalidade(mod,t.mod))) {
+    el.innerHTML = '<h2>'+esc(u.exibicao)+'</h2>'+htmlTurmas(r,metas);
+    return;
+  }
   if (!r.temModalidade) {
     el.innerHTML = `<div class="painel"><div class="vazio"><strong>${esc(u.exibicao)} não tem turmas de ${esc(rotuloModalidade(mod))}.</strong>Escolha outra modalidade para ver os dados desta unidade.</div></div>`;
     return;
   }
 
   const kpis = [
-    ['CH prevista', fmtNum(r.total), 'h', `${r.turmas.length} turmas${matriculas ? `, ${fmtNum(matriculas)} matrículas` : ''}`],
+    ['CH prevista', fmtNum(r.total), 'h', `${r.turmas.length} turmas no cálculo${matriculas ? `, ${fmtNum(matriculas)} matrículas` : ''}`],
     ['Confirm. válidas', fmtNum(r.validas), '', `${fmtPct(r.pct)} do previsto`],
     ['Aguardando confirmação', fmtNum(r.agu), 'h', r.agu ? `em ${r.turmas.filter(t => t.agu > 0).length} turma(s)` : 'nenhuma pendência'],
     ['Turmas com pendência', fmtNum(turmasPend), '', `${r.discRisco} disciplina(s) em risco`]
@@ -218,9 +222,16 @@ function htmlTurmas(r, metas) {
   const somentePend = estado.somentePendencias;
   const f = estado.filtros;
   const qTurma = f.turma ? f.turma.toLocaleLowerCase('pt-BR') : '';
-  let turmas = r.turmas.map(t => ({ ...t, meta: metaDe(t.mod, metas) })).map(t => ({ ...t, faixa: faixa(t.pct, t.meta) }));
+  const extras = r.u.excluidas.filter(t => incluiModalidade(estado.modalidade,t.mod))
+    .map(t => ({...t, pctReal:t.total?t.conf/t.total*100:0, pct:t.total?t.validas/t.total*100:0}));
+  const todas = r.turmas.concat(extras);
+  let turmas = todas.map(t => ({ ...t, meta: metaDe(t.mod, metas) })).map(t => ({ ...t, faixa: faixa(t.pct, t.meta) }));
   if (qTurma) turmas = turmas.filter(t => (t.nome + ' ' + (t.etapa || '')).toLocaleLowerCase('pt-BR').includes(qTurma));
-  if (somentePend) turmas = turmas.filter(t => t.faixa === 'risco' || t.faixa === 'atencao');
+  const pendentes = turmas.filter(t => !t.motivo && ['risco','atencao'].includes(t.faixa));
+  const concluidas = turmas.filter(t => t.motivo === 'concluida');
+  const quantidade = turmas.length;
+  if (somentePend) turmas = pendentes;
+  else if (estado.soConcluidas) turmas = concluidas;
   turmas.sort((a, b) => {
     const va = a[ord.col], vb = b[ord.col];
     return (typeof va === 'string' ? va.localeCompare(vb, 'pt-BR') : va - vb) * ord.dir;
@@ -236,7 +247,7 @@ function htmlTurmas(r, metas) {
     let html = `<tr class="expansivel${aberta ? ' aberta' : ''}" data-acao="abrir-turma" data-turma="${esc(t.nome)}" tabindex="0" aria-expanded="${aberta}">
       <td><div style="display:flex;gap:6px;align-items:flex-start"><span class="seta" aria-hidden="true">▸</span><div>
         <div class="turma-nome">${esc(t.nome)}</div>
-        <div class="turma-sub">${t.etapa ? esc(t.etapa) + ' ' : ''}<span class="etiqueta">${rotuloModCurto(t.mod)}</span> ${t.disc.length} disciplinas</div></div></div></td>
+        <div class="turma-sub">${t.etapa ? esc(t.etapa) + ' ' : ''}<span class="etiqueta">${rotuloModCurto(t.mod)}</span> ${t.disc.length} disciplinas ${t.motivo === 'concluida' ? '<strong style="color:#087549">✓ Concluída</strong>' : t.motivo ? '• Sem registro' : ''}</div></div></div></td>
       <td class="num col-sec">${fmtNum(t.total)}</td><td class="num col-sec">${fmtNum(t.conf)}</td><td class="num col-sec">${t.agu ? fmtNum(t.agu) : '–'}</td>
       <td class="num">${fmtPct(t.pctReal)}</td>
       <td class="celula-pct ${info.classe}"><div class="conteudo-pct">
@@ -267,17 +278,12 @@ function htmlTurmas(r, metas) {
     return `<th class="${c.num ? 'num col-sec' : ''}" ${ativo ? `aria-sort="${ord.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-acao="ordenar-turmas" data-col="${c.id}">${c.rotulo}</button></th>`;
   }).join('') + '<th class="col-faisca" title="Carga horária registrada sobre a esperada, mês a mês (SEDUC)">Mês a mês</th>';
 
-  const excl = r.u.excluidas.filter(t => incluiModalidade(estado.modalidade, t.mod));
-  const nConc = excl.filter(t => t.motivo === 'concluida').length, nSem = excl.filter(t => t.motivo === 'sem-registro').length;
-  const notaExcl = excl.length ? `<details class="nota" style="margin-top:12px"><summary>${excl.length} turma(s) não entram no cálculo</summary>
-      <p style="margin-top:6px">${nConc ? `${nConc} turma(s) de EJA ou Alfabetiza já concluídas (99,5% ou mais). ` : ''}${nSem ? `${nSem} turma(s) sem nenhuma aula confirmada ou aguardando.` : ''}</p>
-      <ul>${excl.map(t => `<li>${esc(t.nome)} <span class="fraco">(${t.motivo === 'concluida' ? 'concluída' : 'sem registros'}, ${rotuloModCurto(t.mod)})</span></li>`).join('')}</ul></details>` : '';
-
   return `<section class="painel" aria-labelledby="t-turmas">
-    <div class="painel-cab"><div><h2 id="t-turmas">Turmas e disciplinas</h2><p class="sub">Clique em uma turma para ver as disciplinas. As piores aparecem primeiro.</p></div>
+    <div class="painel-cab"><div><h2 id="t-turmas">Turmas e disciplinas</h2><p class="sub">Clique em uma turma para ver as disciplinas. Turmas concluídas e sem registro ficam fora dos indicadores.</p></div>
       <div class="segmentado" role="group" aria-label="Turmas exibidas">
-        <button type="button" data-acao="filtro-turmas" data-valor="todas" aria-pressed="${!somentePend}">Todas (${r.turmas.length})</button>
-        <button type="button" data-acao="filtro-turmas" data-valor="pend" aria-pressed="${!!somentePend}">Com pendência (${contagem.risco + contagem.atencao})</button>
+        <button type="button" data-acao="filtro-turmas" data-valor="todas" aria-pressed="${!somentePend && !estado.soConcluidas}">Todas (${quantidade})</button>
+        <button type="button" data-acao="filtro-turmas" data-valor="pend" aria-pressed="${!!somentePend}">Com pendência (${pendentes.length})</button>
+        <button type="button" data-acao="filtro-turmas" data-valor="concluidas" aria-pressed="${!!estado.soConcluidas}">Concluídas (${concluidas.length})</button>
       </div></div>
     <div class="painel-corpo">
       ${htmlSegmentos(FAIXAS.map(s => ({ rotulo: INFO_FAIXA[s].rotulo, valor: contagem[s], classe: INFO_FAIXA[s].classe, icone: INFO_FAIXA[s].icone })), { rotuloTotal: `${r.turmas.length} turmas` })}
@@ -286,7 +292,7 @@ function htmlTurmas(r, metas) {
         <thead><tr>${cab}</tr></thead>
         <tbody>${linhas || `<tr><td colspan="7"><div class="vazio">Nenhuma turma com os filtros atuais.</div></td></tr>`}</tbody>
       </table></div>
-      ${notaExcl}
+      
     </div></section>`;
 }
 
@@ -352,6 +358,7 @@ export const acoes = {
     bloco.querySelector('.sem-excedentes').hidden = !acima || !!bloco.querySelector('.excedente');
   },
   'filtro-turmas'(alvo, ctx) {
+    ctx.estado.soConcluidas = alvo.dataset.valor === "concluidas";
     ctx.estado.somentePendencias = alvo.dataset.valor === 'pend';
     renderizarDetalhe();
   },
