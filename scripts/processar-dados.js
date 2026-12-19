@@ -1,3 +1,4 @@
+import { ajustar } from './ajustes.js';
 // Regras de negócio aplicadas durante o build.
 // Transforma as planilhas das pastas public/ em um único dados.json compacto.
 // As regras são as mesmas que o painel aplicava no navegador; a diferença é
@@ -530,12 +531,13 @@ export function processarTudo(raizPublic, agora = new Date(), config = null) {
   // A série mensal oficial permanece histórica. O painel de registros e
   // seus relatórios usam as turmas vigentes, antes de calcular percentuais.
   for (const u of unidades) {
-    const atuais = turmasAtuais(u.turmas, gre?.mensal?.turmas);
-    u.turmas = [];
-    for (const t of atuais) {
-      if (t.mod !== 'regular' && t.total > 0 && t.disc.every(([,ch,conf]) => conf >= ch)) {
-        u.turmas.push({...t, motivo:'concluida'});
-      } else u.turmas.push(t);
+    u.turmas = turmasAtuais(u.turmas, gre?.mensal?.turmas);
+  }
+  ajustar(path.dirname(raizPublic), unidades, config?.emitidoEm?.slice(-4) || String(agora.getFullYear()), avisos);
+  for (const u of unidades) {
+    u.turmas = u.turmas.filter(t => t.disc.some(d => d[2] || d[3]));
+    for (const t of u.turmas) {
+      if (t.mod !== 'regular' && t.total > 0 && t.disc.every(([,ch,conf]) => conf >= ch)) t.motivo='concluida';
     }
   }
 

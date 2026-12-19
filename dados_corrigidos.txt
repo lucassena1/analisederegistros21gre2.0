@@ -1,0 +1,20 @@
+# DADOS CORRIGIDOS | 21ª GRE
+# Copie o bloco de [CORRECAO] até Aguardando e cole abaixo para cada ajuste.
+# Troque Inativa por Ativa no campo Situacao para aplicar.
+# Deixe em branco os números que devem continuar vindo do Excel.
+# Os campos Original são opcionais. Se preenchidos, protegem contra
+# sobrescrever dados novos quando a planilha mudar.
+# Para desfazer, use Inativa e publique novamente. Salve em UTF-8.
+
+[CORRECAO]
+Situacao: Inativa
+Ano: 2026
+Escola: CETI PROFESSOR FLORESTAN FERNANDES
+Turma: EFR-FUND IIANOS FINAIS-9º ANO-M-A
+Disciplina: Língua Portuguesa/ Recomposição da Aprendizagem
+Original prevista: 80
+Original confirmadas: 79
+Original aguardando: 1
+Prevista:
+Confirmadas: 80
+Aguardando: 0
