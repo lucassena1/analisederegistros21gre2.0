@@ -7,7 +7,7 @@
 # Para desfazer, use Inativa e publique novamente. Salve em UTF-8.
 
 [CORRECAO]
-Situacao: Inativa
+Situacao: Ativa
 Ano: 2026
 Escola: CETI PROFESSOR FLORESTAN FERNANDES
 Turma: EFR-FUND IIANOS FINAIS-9º ANO-M-A
