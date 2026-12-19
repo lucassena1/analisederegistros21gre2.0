@@ -97,7 +97,7 @@ e abra http://localhost:4173.
 
 - Situação em relação à meta: risco (3 pontos ou mais abaixo), atenção (menos de 3 abaixo), conforme (da meta até 3 acima), acima da meta (3 ou mais acima).
 - Metas: as de `configuracao.txt`. Em "Metas", no alto da página, dá para simular outros valores; a simulação vale só naquela tela e é desfeita ao recarregar.
-- Turmas de EJA e Alfabetiza já concluídas (100% da carga confirmada em cada disciplina) e turmas sem nenhum registro não entram no cálculo. A EJA considera o último mês com carga prevista por escola, curso, turno e letra. Turmas simultâneas ou sem calendário identificado são preservadas.
+- Turmas de EJA e Alfabetiza já concluídas (100% da carga confirmada em cada disciplina) entram no cálculo da escola e da GRE. Turmas sem nenhum registro ficam fora. A EJA considera o último mês com carga prevista por escola, curso, turno e letra. Turmas simultâneas ou sem calendário identificado são preservadas.
 - Docentes: risco abaixo de 70%, atenção de 70% a 89,9%, conforme de 90% a 100%, acima da carga prevista acima de 100%.
 - Anexos Arthur Medeiros Carneiro e Areolino Leoncio da Silva aparecem separados da sede do CETI Florestan Fernandes.
 

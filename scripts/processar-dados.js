@@ -16,7 +16,6 @@ export const CONFIG = {
     { marcador: 'AREOLINOLEONCIODASILVA', nome: 'ANEXO AREOLINO LEONCIO DA SILVA' }
   ],
   sede: { marcador: 'FLORESTANFERNANDES', nome: 'CETI PROFESSOR FLORESTAN FERNANDES' },
-  // Turmas de EJA e Alfabetiza com este percentual ou mais são consideradas concluídas.
   // Metas usadas só se o arquivo configuracao.txt faltar ou tiver valor inválido.
   // As metas oficiais ficam em configuracao.txt, na raiz do projeto.
   metasPadrao: { regular: 93, eja: 85 },
@@ -535,7 +534,7 @@ export function processarTudo(raizPublic, agora = new Date(), config = null) {
     u.turmas = [];
     for (const t of atuais) {
       if (t.mod !== 'regular' && t.total > 0 && t.disc.every(([,ch,conf]) => conf >= ch)) {
-        u.excluidas.push({...t, motivo:'concluida'});
+        u.turmas.push({...t, motivo:'concluida'});
       } else u.turmas.push(t);
     }
   }

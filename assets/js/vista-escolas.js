@@ -280,7 +280,7 @@ function htmlTurmas(r, metas) {
   }).join('') + '<th class="col-faisca" title="Carga horária registrada sobre a esperada, mês a mês (SEDUC)">Mês a mês</th>';
 
   return `<section class="painel" aria-labelledby="t-turmas">
-    <div class="painel-cab"><div><h2 id="t-turmas">Turmas e disciplinas</h2><p class="sub">Clique em uma turma para ver as disciplinas. Turmas concluídas ficam fora dos indicadores. Na EJA, o filtro considera o período mais recente de cada turma.</p></div>
+    <div class="painel-cab"><div><h2 id="t-turmas">Turmas e disciplinas</h2><p class="sub">Clique em uma turma para ver as disciplinas. As turmas concluídas também entram no cálculo dos indicadores. Na EJA, o filtro considera o período mais recente de cada turma.</p></div>
       <div class="segmentado" role="group" aria-label="Turmas exibidas">
         <button type="button" data-acao="filtro-turmas" data-valor="todas" aria-pressed="${!somentePend && !estado.soConcluidas}">Todas (${quantidade})</button>
         <button type="button" data-acao="filtro-turmas" data-valor="pend" aria-pressed="${!!somentePend}">Com pendência (${pendentes.length})</button>
